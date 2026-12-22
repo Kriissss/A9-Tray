@@ -1,0 +1,38 @@
+# Pushing a tag such as v1.0.1 builds the app, tests it and publishes it as a download.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build, test and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build.ps1 -Out "$PWD/out"
+          $version = $env:TAG.Substring(1)
+          $built = [Reflection.AssemblyName]::GetAssemblyName("$PWD/out/A9Tray.exe").Version.ToString(3)
+          if ($built -ne $version) { throw "Tag says $version but the app says $built" }
+
+          ./out/test/Tests.exe
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+
+          $log = (Get-Content CHANGELOG.md -Raw) -replace "`r", ''
+          $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($version))\n(.*?)(?=^## |\z)")
+          if (-not $m.Success) { throw "CHANGELOG.md has no section for $version" }
+          $zip = "A9-Tray-$env:TAG.zip"
+          Compress-Archive out/A9Tray.exe, README.md $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$($m.Groups[1].Value.Trim())`n`nSHA-256 of the zip: ``$hash``" | Set-Content notes.md
+
+          gh release create $env:TAG $zip --verify-tag --title "A9 Tray $version" --notes-file notes.md
+          if ($LASTEXITCODE) { throw 'Publishing failed' }

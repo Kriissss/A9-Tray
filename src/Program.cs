@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("A9 Tray")]
 [assembly: AssemblyProduct("A9 Tray")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")] // the only place the version is set; see "Releasing" in README.md
 
 namespace A9Tray
 {
@@ -60,6 +60,7 @@ namespace A9Tray
             });
             menu.Items.Add(auto);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Version " + Program.Version + " (all versions)", null, delegate { OpenReleases(); });
             menu.Items.Add("Exit", null, delegate { ExitThread(); });
             menu.Opening += delegate { auto.Checked = config.Automation; };
             icon.ContextMenuStrip = menu;
@@ -71,6 +72,12 @@ namespace A9Tray
             ThreadPool.RegisterWaitForSingleObject(showSignal, delegate { Post(ShowWindow); }, null, -1, false);
             engine.Start();
             if (show) ShowWindow(); else Trim();
+        }
+
+        static void OpenReleases()
+        {
+            try { using (Process.Start("https://github.com/Kriissss/A9-Tray/releases")) { } }
+            catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("The download page could not be opened.\n\n" + e.Message, "A9 Tray"); }
         }
 
         void Post(Action a)
@@ -164,6 +171,8 @@ namespace A9Tray
 
     static class Program
     {
+        public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+
         [STAThread]
         static void Main(string[] args)
         {

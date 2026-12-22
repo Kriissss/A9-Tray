@@ -3,7 +3,19 @@
 Small tray app for the ATK A9 Air+. Shows the battery level and switches polling rate and
 sensor sampling rate when a listed game is running.
 
-- Run `build.ps1` once to create `A9Tray.exe`, then run it. Hover over the tray icon for the battery level; click it for the window.
+## Download
+
+Get the zip from the [latest release](https://github.com/Kriissss/A9-Tray/releases/latest), or pick
+an older one from [all versions](https://github.com/Kriissss/A9-Tray/releases). Extract it to a folder
+you will keep, then run `A9Tray.exe`. Windows may warn that the publisher is unknown, because the
+program is not signed.
+
+To update, exit the app from its tray menu and replace `A9Tray.exe`. Your settings are kept.
+The tray menu shows which version you have.
+
+## Using it
+
+- Hover over the tray icon for the battery level; click it for the window.
 - Settings are kept in `settings.ini` next to the exe. To uninstall, turn off
   "Start with Windows", exit, and delete the folder.
 - Close ATK HUB (app or web page) while using it, or the two may overwrite each other.
@@ -14,6 +26,14 @@ sensor sampling rate when a listed game is running.
 `build.ps1` uses the C# compiler included with Windows. `test\Tests.exe` checks the encoding;
 `Tests.exe live` tries every setting on the mouse and restores it; `Tests.exe engine` tests the
 game switching with a stand-in game. Exit the app before running the last two.
+
+## Releasing
+
+1. Change `AssemblyVersion` in `src/Program.cs` and add a section to `CHANGELOG.md`.
+2. Commit, then push a matching tag: `git tag v1.0.1`, `git push origin main v1.0.1`.
+
+GitHub then builds the app, runs the offline tests and publishes the zip. It stops if the tag and
+the app's version differ.
 
 ## Protocol notes
 

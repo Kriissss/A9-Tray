@@ -36,7 +36,7 @@ namespace A9Tray
         public MainWindow(Config config, Engine engine, Action configChanged)
         {
             this.config = config; this.engine = engine; this.configChanged = configChanged;
-            Text = "A9 Tray"; BackColor = Theme.Back; ForeColor = Theme.Text; Font = body;
+            Text = "A9 Tray " + Program.Version; BackColor = Theme.Back; ForeColor = Theme.Text; Font = body;
             AutoScaleMode = AutoScaleMode.None; FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(Theme.S(860), Theme.S(596));
