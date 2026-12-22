@@ -9,10 +9,11 @@ namespace A9Tray
     /// <summary>Plain text settings stored next to the exe.</summary>
     public sealed class Config
     {
-        public bool Automation = true;
+        public bool Automation = true, Updates = true;
+        public string Notified = ""; // newest version the user has already been told about
         public int NormalHz = 1000, GameHz = 8000;
         public int NormalSensor = (int)SensorMode.Basic, GameSensor = (int)SensorMode.Max;
-        public List<string> Games = new List<string> { "VALORANT-Win64-Shipping.exe" };
+        public List<string> Games = new List<string>();
 
         public static readonly int[] Rates = { 1000, 2000, 4000, 8000 };
         readonly string path;
@@ -32,6 +33,8 @@ namespace A9Tray
                 bool isNum = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
                 bool rate = isNum && Array.IndexOf(Rates, n) >= 0, mode = isNum && n >= 0 && n <= 2;
                 if (k == "automation") c.Automation = v != "0";
+                else if (k == "updates") c.Updates = v != "0";
+                else if (k == "notified") c.Notified = v;
                 else if (k == "normalHz" && rate) c.NormalHz = n;
                 else if (k == "gameHz" && rate) c.GameHz = n;
                 else if (k == "normalSensor" && mode) c.NormalSensor = n;
@@ -47,7 +50,8 @@ namespace A9Tray
             {
                 "automation=" + (Automation ? 1 : 0),
                 "normalHz=" + NormalHz, "gameHz=" + GameHz,
-                "normalSensor=" + NormalSensor, "gameSensor=" + GameSensor
+                "normalSensor=" + NormalSensor, "gameSensor=" + GameSensor,
+                "updates=" + (Updates ? 1 : 0), "notified=" + Notified
             };
             foreach (var g in Games) l.Add("game=" + g);
             var tmp = path + ".tmp";
@@ -87,6 +91,18 @@ namespace A9Tray
         }
 
         public void Start() { thread.Start(); }
+
+        /// <summary>Whether a listed game is running right now, even with automatic switching off. Any thread.</summary>
+        public bool GameRunning()
+        {
+            string[] watch;
+            lock (gate) watch = games;
+            if (watch.Length == 0) return false;
+            var running = Native.RunningExes();
+            if (running == null) return true; // cannot tell, so assume there is one
+            foreach (var g in watch) if (running.Contains(g)) return true;
+            return false;
+        }
 
         public void Configure(Config c)
         {

@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("A9 Tray")]
 [assembly: AssemblyProduct("A9 Tray")]
-[assembly: AssemblyVersion("1.0.0.0")] // the only place the version is set; see "Releasing" in README.md
+[assembly: AssemblyVersion("1.1.0.0")] // the only place the version is set; see "Releasing" in README.md
 
 namespace A9Tray
 {
@@ -34,6 +34,7 @@ namespace A9Tray
     {
         readonly Config config;
         readonly Engine engine;
+        readonly Addon addon;
         readonly NotifyIcon icon = new NotifyIcon();
         readonly Control ui = new Control();
         readonly ToolStripMenuItem auto;
@@ -42,15 +43,22 @@ namespace A9Tray
         MouseState state = new MouseState();
         string game, error;
         bool warned;
+        readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 60 * 1000 }; // lets the network come up after sign-in
+        readonly ToolStripItem versionItem;
+        Version update;            // newer release, if there is one
+        bool balloonIsUpdate;
 
         public TrayApp(bool show, EventWaitHandle showSignal)
         {
             var handle = ui.Handle; // created here so worker threads can post to the UI thread
             config = Config.Load(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "settings.ini"));
             engine = new Engine(config);
+            addon = new Addon(engine.GameRunning);
+            addon.Load();
+            if (addon.Outdated && config.Updates) InstallAddon(); // the app was updated: fetch the matching file
             engine.Changed += delegate(MouseState s, string g, string e) { Post(delegate { Update(s, g, e); }); };
 
-            var menu = new ContextMenuStrip();
+            var menu = DarkMenu.Create();
             menu.Items.Add("Open", null, delegate { ShowWindow(); });
             auto = new ToolStripMenuItem("Switch automatically for games", null, delegate
             {
@@ -60,7 +68,7 @@ namespace A9Tray
             });
             menu.Items.Add(auto);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Version " + Program.Version + " (all versions)", null, delegate { OpenReleases(); });
+            versionItem = menu.Items.Add("Version " + Program.Version + " (all versions)", null, delegate { Program.OpenReleases(update != null); });
             menu.Items.Add("Exit", null, delegate { ExitThread(); });
             menu.Opening += delegate { auto.Checked = config.Automation; };
             icon.ContextMenuStrip = menu;
@@ -68,16 +76,13 @@ namespace A9Tray
             icon.Icon = Logo(SystemInformation.SmallIconSize.Width);
             Update(state, null, null);
             icon.Visible = true;
+            icon.BalloonTipClicked += delegate { if (balloonIsUpdate) Program.OpenReleases(true); };
+            updateTimer.Tick += delegate { CheckForUpdate(); };
+            updateTimer.Enabled = config.Updates;
 
             ThreadPool.RegisterWaitForSingleObject(showSignal, delegate { Post(ShowWindow); }, null, -1, false);
             engine.Start();
             if (show) ShowWindow(); else Trim();
-        }
-
-        static void OpenReleases()
-        {
-            try { using (Process.Start("https://github.com/Kriissss/A9-Tray/releases")) { } }
-            catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("The download page could not be opened.\n\n" + e.Message, "A9 Tray"); }
         }
 
         void Post(Action a)
@@ -85,9 +90,58 @@ namespace A9Tray
             try { ui.BeginInvoke(a); } catch (InvalidOperationException) { } // shutting down
         }
 
+        void InstallAddon()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string error = Addon.Download();
+                Post(delegate
+                {
+                    if (error == null) addon.Load();
+                    if (window != null) window.ShowAddon(error); else Trim();
+                });
+            });
+        }
+
+        void CheckForUpdate()
+        {
+            updateTimer.Interval = 24 * 60 * 60 * 1000;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Version found = null; bool ok = false;
+                try { found = Updater.Newer(Updater.FindLatest(), Assembly.GetExecutingAssembly().GetName().Version); ok = true; }
+                catch (System.Net.WebException) { } // offline or GitHub is down
+                Post(delegate
+                {
+                    if (!ok) updateTimer.Interval = 60 * 60 * 1000;
+                    else if (found != null && config.Updates) ShowUpdate(found);
+                    Trim();
+                });
+            });
+        }
+
+        void ShowUpdate(Version v)
+        {
+            update = v;
+            versionItem.Text = "Version " + v + " is available";
+            if (window != null) window.ShowUpdate(v);
+            if (config.Notified == v.ToString()) return; // one notification per version
+            config.Notified = v.ToString();
+            Save();
+            balloonIsUpdate = true;
+            icon.ShowBalloonTip(5000, "A9 Tray " + v + " is available", "Click to open the download page.", ToolTipIcon.Info);
+        }
+
         void ConfigChanged()
         {
             engine.Configure(config);
+            if (config.Updates && !updateTimer.Enabled) updateTimer.Interval = 1000; // just switched on: check now
+            updateTimer.Enabled = config.Updates;
+            Save();
+        }
+
+        void Save()
+        {
             try { config.Save(); }
             catch (Exception e)
             {
@@ -100,10 +154,11 @@ namespace A9Tray
         {
             if (window == null)
             {
-                window = new MainWindow(config, engine, ConfigChanged);
+                window = new MainWindow(config, engine, addon, InstallAddon, ConfigChanged);
                 window.Icon = windowIcon;
                 window.FormClosed += delegate { window = null; Trim(); };
                 window.ShowState(state, game, error);
+                if (update != null) window.ShowUpdate(update);
                 window.Show();
                 engine.Refresh();
             }
@@ -141,6 +196,7 @@ namespace A9Tray
             else if (s.Battery >= 0 && s.Battery <= 15 && !warned)
             {
                 warned = true;
+                balloonIsUpdate = false;
                 icon.ShowBalloonTip(5000, "Mouse battery low", "A9 Air+ is at " + s.Battery + "%.", ToolTipIcon.Warning);
             }
         }
@@ -164,6 +220,8 @@ namespace A9Tray
         protected override void ExitThreadCore()
         {
             icon.Visible = false;
+            updateTimer.Dispose();
+            addon.Dispose();
             engine.Stop();
             base.ExitThreadCore();
         }
@@ -172,6 +230,12 @@ namespace A9Tray
     static class Program
     {
         public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+
+        public static void OpenReleases(bool latest)
+        {
+            try { using (Process.Start(latest ? Updater.Latest : Updater.AllVersions)) { } }
+            catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("The download page could not be opened.\n\n" + e.Message, "A9 Tray"); }
+        }
 
         [STAThread]
         static void Main(string[] args)

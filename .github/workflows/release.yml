@@ -32,7 +32,7 @@ jobs:
           $zip = "A9-Tray-$env:TAG.zip"
           Compress-Archive out/A9Tray.exe, README.md, LICENSE $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          "$($m.Groups[1].Value.Trim())`n`nSHA-256 of the zip: ``$hash``" | Set-Content notes.md
+          "$($m.Groups[1].Value.Trim())`n`nSHA-256 of the zip: ``$hash``. ``A9Macros.dll`` is the optional macro feature; the app downloads it for you." | Set-Content notes.md
 
-          gh release create $env:TAG $zip --verify-tag --title "A9 Tray $version" --notes-file notes.md
+          gh release create $env:TAG $zip out/A9Macros.dll --verify-tag --title "A9 Tray $version" --notes-file notes.md
           if ($LASTEXITCODE) { throw 'Publishing failed' }

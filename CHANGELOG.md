@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- New window with tabs: Performance, Games, DPI, Mouse and App.
+- The battery level is shown as a battery icon next to the percentage.
+- New DPI editor: type a value, use the buttons, or drag the slider. Changes save by themselves.
+- The games list starts empty. If you never changed a setting in 1.0.0, add your game again in the Games tab.
+- Tells you when a new version is out. It asks GitHub once a day; you can turn this off in the App tab.
+- Optional macros: download them from the App tab to get a Macros tab. Records keys, clicks, scrolling and
+  mouse movement, and plays them with a shortcut. Macros do not run while a game on your list is running.
+- Dark menus.
+
 ## 1.0.0
 
 First release.

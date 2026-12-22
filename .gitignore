@@ -1,5 +1,7 @@
 # Built by build.ps1
 *.exe
+*.dll
 
 # Personal settings, written by the app
 settings.ini
+macros.txt
