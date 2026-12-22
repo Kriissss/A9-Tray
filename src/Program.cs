@@ -7,20 +7,32 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("A9 Tray")]
-[assembly: AssemblyProduct("A9 Tray")]
-[assembly: AssemblyVersion("1.1.0.0")] // the only place the version is set; see "Releasing" in README.md
+[assembly: AssemblyTitle("Claude-A9")]
+[assembly: AssemblyProduct("Claude-A9")]
+[assembly: AssemblyVersion("1.2.0.0")] // the only place the version is set; see "Releasing" in README.md
 
 namespace A9Tray
 {
     static class Startup
     {
-        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "A9Tray";
+        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "Claude-A9", OldName = "A9Tray";
         static string Command { get { return "\"" + Application.ExecutablePath + "\" --tray"; } }
 
         public static bool Enabled
         {
             get { using (var k = Registry.CurrentUser.OpenSubKey(Key)) return k != null && Command.Equals(k.GetValue(Name)); }
+        }
+
+        /// <summary>Up to 1.1.0 the program was A9Tray.exe. If that one, in this folder, was set to start with Windows, start this one instead.</summary>
+        public static void TakeOver()
+        {
+            string old = "\"" + Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "A9Tray.exe") + "\" --tray";
+            using (var k = Registry.CurrentUser.OpenSubKey(Key, true))
+            {
+                if (k == null || !old.Equals(k.GetValue(OldName) as string, StringComparison.OrdinalIgnoreCase)) return;
+                k.SetValue(Name, Command);
+                k.DeleteValue(OldName, false);
+            }
         }
 
         public static void Set(bool on)
@@ -129,7 +141,7 @@ namespace A9Tray
             config.Notified = v.ToString();
             Save();
             balloonIsUpdate = true;
-            icon.ShowBalloonTip(5000, "A9 Tray " + v + " is available", "Click to open the download page.", ToolTipIcon.Info);
+            icon.ShowBalloonTip(5000, "Claude-A9 " + v + " is available", "Click to open the download page.", ToolTipIcon.Info);
         }
 
         void ConfigChanged()
@@ -146,7 +158,7 @@ namespace A9Tray
             catch (Exception e)
             {
                 if (!(e is IOException) && !(e is UnauthorizedAccessException)) throw;
-                MessageBox.Show("Settings could not be saved next to the program.\n\n" + e.Message, "A9 Tray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Settings could not be saved next to the program.\n\n" + e.Message, "Claude-A9", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -234,16 +246,17 @@ namespace A9Tray
         public static void OpenReleases(bool latest)
         {
             try { using (Process.Start(latest ? Updater.Latest : Updater.AllVersions)) { } }
-            catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("The download page could not be opened.\n\n" + e.Message, "A9 Tray"); }
+            catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("The download page could not be opened.\n\n" + e.Message, "Claude-A9"); }
         }
 
         [STAThread]
         static void Main(string[] args)
         {
             bool first;
-            using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\A9Tray.Show", out first))
+            using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\A9Tray.Show", out first)) // old name kept, so an old copy and this one never run together
             {
                 if (!first) { signal.Set(); return; } // already running: bring its window up
+                Startup.TakeOver();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var g = Graphics.FromHwnd(IntPtr.Zero)) Theme.Scale = g.DpiX / 96f;

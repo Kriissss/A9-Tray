@@ -43,7 +43,7 @@ namespace A9Tray
         {
             this.addon = addon; this.installAddon = installAddon;
             this.config = config; this.engine = engine; this.configChanged = configChanged;
-            Text = "A9 Tray " + Program.Version; BackColor = Theme.Back; ForeColor = Theme.Text; Font = body;
+            Text = "Claude-A9"; BackColor = Theme.Back; ForeColor = Theme.Text; Font = body;
             AutoScaleMode = AutoScaleMode.None; FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(Theme.S(520), Theme.S(536));
@@ -129,7 +129,7 @@ namespace A9Tray
                 installAddon();
                 return;
             }
-            if (MessageBox.Show(this, "Remove the macro feature? Your recorded macros are kept in case you download it again.", "A9 Tray",
+            if (MessageBox.Show(this, "Remove the macro feature? Your recorded macros are kept in case you download it again.", "Claude-A9",
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) RemoveAddon();
         }
 

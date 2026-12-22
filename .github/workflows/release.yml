@@ -20,7 +20,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           ./build.ps1 -Out "$PWD/out"
           $version = $env:TAG.Substring(1)
-          $built = [Reflection.AssemblyName]::GetAssemblyName("$PWD/out/A9Tray.exe").Version.ToString(3)
+          $built = [Reflection.AssemblyName]::GetAssemblyName("$PWD/out/Claude-A9.exe").Version.ToString(3)
           if ($built -ne $version) { throw "Tag says $version but the app says $built" }
 
           ./out/test/Tests.exe
@@ -29,10 +29,10 @@ jobs:
           $log = (Get-Content CHANGELOG.md -Raw) -replace "`r", ''
           $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($version))\n(.*?)(?=^## |\z)")
           if (-not $m.Success) { throw "CHANGELOG.md has no section for $version" }
-          $zip = "A9-Tray-$env:TAG.zip"
-          Compress-Archive out/A9Tray.exe, README.md, LICENSE $zip
+          $zip = "Claude-A9-$env:TAG.zip"
+          Compress-Archive out/Claude-A9.exe, README.md, LICENSE $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "$($m.Groups[1].Value.Trim())`n`nSHA-256 of the zip: ``$hash``. ``A9Macros.dll`` is the optional macro feature; the app downloads it for you." | Set-Content notes.md
 
-          gh release create $env:TAG $zip out/A9Macros.dll --verify-tag --title "A9 Tray $version" --notes-file notes.md
+          gh release create $env:TAG $zip out/A9Macros.dll --verify-tag --title "Claude-A9 $version" --notes-file notes.md
           if ($LASTEXITCODE) { throw 'Publishing failed' }

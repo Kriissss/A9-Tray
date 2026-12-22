@@ -1,4 +1,4 @@
-# A9 Tray
+# Claude-A9
 
 Small tray app for the ATK A9 Air+. Shows the battery level and switches polling rate and
 sensor sampling rate when a listed game is running.
@@ -7,10 +7,11 @@ sensor sampling rate when a listed game is running.
 
 Get the zip from the [latest release](https://github.com/Kriissss/A9-Tray/releases/latest), or pick
 an older one from [all versions](https://github.com/Kriissss/A9-Tray/releases). Extract it to a folder
-you will keep, then run `A9Tray.exe`. Windows may warn that the publisher is unknown, because the
+you will keep, then run `Claude-A9.exe`. Windows may warn that the publisher is unknown, because the
 program is not signed.
 
-To update, exit the app from its tray menu and replace `A9Tray.exe`. Your settings are kept.
+To update, exit the app from its tray menu and replace `Claude-A9.exe`. Your settings are kept.
+Coming from 1.1.0 or older, put `Claude-A9.exe` in the same folder, run it, and delete `A9Tray.exe`.
 The tray menu shows which version you have. The app asks GitHub once a day whether there is a newer one
 and tells you; it does not update itself. Turn this off in the App tab.
 
@@ -60,4 +61,4 @@ model other than CID 1, MID 54.
 ## License
 
 [MIT](LICENSE). The ATK logo (`src/logo.png`) belongs to ATK and is not covered by it. This is an
-unofficial app, not made or endorsed by ATK.
+unofficial app, not made or endorsed by ATK or Anthropic.

@@ -98,7 +98,7 @@ namespace A9Tray
             delete.Click += delegate
             {
                 var m = Selected;
-                if (m == null || MessageBox.Show(FindForm(), "Delete \"" + m.Name + "\"? This cannot be undone.", "A9 Tray", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+                if (m == null || MessageBox.Show(FindForm(), "Delete \"" + m.Name + "\"? This cannot be undone.", "Claude-A9", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
                 host.Delete(m);
                 Fill(null);
             };

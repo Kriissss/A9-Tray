@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- The app is now called Claude-A9, and the program is `Claude-A9.exe`. Put it in the same folder as the old
+  `A9Tray.exe`: your settings, macros and Start with Windows carry over, and you can delete the old file.
+- The version is no longer in the title bar. It is in the App tab and the tray menu.
+
 ## 1.1.0
 
 - New window with tabs: Performance, Games, DPI, Mouse and App.
