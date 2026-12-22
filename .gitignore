@@ -1,0 +1,5 @@
+# Built by build.ps1
+*.exe
+
+# Personal settings, written by the app
+settings.ini
