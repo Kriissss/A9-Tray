@@ -41,3 +41,8 @@ HID usage page FF02, 17-byte reports, settings stored as value + (0x55 - value).
 Addresses are in `src/Mouse.cs`. The PAW3955 sensor keeps its real DPI values at 6912
 (6 bytes per stage), not at 0x0C like older ATK mice. The app refuses to write to any
 model other than CID 1, MID 54.
+
+## License
+
+[MIT](LICENSE). The ATK logo (`src/logo.png`) belongs to ATK and is not covered by it. This is an
+unofficial app, not made or endorsed by ATK.
